@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>QR Okutma Programı</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5b6af0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="QR Program">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #1a1a1a; min-height: 100vh; }
+.app { max-width: 480px; margin: 0 auto; padding: 1.25rem 1rem 5rem; }
+
+h1 { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+.subtitle { font-size: 13px; color: #888; margin-bottom: 1.25rem; }
+
+.banner { border-radius: 12px; padding: 11px 14px; font-size: 13px; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.banner.info { background: #eff6ff; color: #1e40af; }
+.banner.ok   { background: #ecfdf5; color: #065f46; }
+.banner.warn { background: #fff8e1; color: #92400e; }
+.banner button { margin-left: auto; background: #5b6af0; color: #fff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+.card { background: #fff; border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.card-title { font-size: 11px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+
+.user-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 32px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; background: #f0f0f0; border-radius: 99px; padding: 5px 12px; font-size: 14px; }
+.chip .x { cursor: pointer; color: #bbb; font-size: 12px; }
+.chip .x:hover { color: #e53e3e; }
+
+.add-row { display: flex; gap: 8px; }
+.add-row input { flex: 1; border: 1.5px solid #e5e5e5; border-radius: 10px; padding: 9px 14px; font-size: 15px; outline: none; background: #fafafa; }
+.add-row input:focus { border-color: #5b6af0; background: #fff; }
+.btn-blue { background: #5b6af0; color: #fff; border: none; border-radius: 10px; padding: 9px 18px; font-size: 15px; font-weight: 500; cursor: pointer; }
+
+.btn-gen { width: 100%; background: #5b6af0; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 0.75rem; transition: transform 0.1s; }
+.btn-gen:active { transform: scale(0.98); }
+
+.toast { text-align: center; font-size: 12px; color: #aaa; margin-bottom: 0.75rem; min-height: 18px; }
+
+.next-card { background: #5b6af0; color: #fff; border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; display: none; }
+.next-label { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.next-row { display: flex; align-items: baseline; gap: 10px; }
+.next-name { font-size: 24px; font-weight: 700; flex: 1; }
+.next-time { font-size: 20px; font-weight: 700; opacity: 0.9; }
+.next-cd { font-size: 13px; opacity: 0.7; margin-top: 5px; }
+
+.stats { display: none; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.stat { background: #fff; border-radius: 12px; padding: 12px 8px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.stat-val { font-size: 22px; font-weight: 700; color: #5b6af0; }
+.stat-lbl { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+.sum-card { display: none; }
+.us-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.us-name { font-size: 13px; min-width: 72px; color: #555; }
+.us-track { flex: 1; background: #f0f0f0; border-radius: 99px; height: 6px; overflow: hidden; }
+.us-fill { height: 6px; background: #5b6af0; border-radius: 99px; }
+.us-cnt { font-size: 12px; color: #888; min-width: 26px; text-align: right; }
+
+.list { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 11px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.row.past { opacity: 0.38; }
+.row.now  { outline: 2px solid #5b6af0; }
+.row-no   { font-size: 12px; color: #ccc; min-width: 18px; text-align: right; }
+.row-time { font-size: 16px; font-weight: 700; min-width: 50px; font-variant-numeric: tabular-nums; }
+.row-name { flex: 1; font-size: 14px; color: #444; }
+.row-badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #eef0fd; color: #5b6af0; font-weight: 500; white-space: nowrap; }
+.row-icon { font-size: 15px; min-width: 20px; text-align: center; }
+
+.empty { text-align: center; color: #ccc; font-size: 14px; padding: 3rem 0; }
+.err { background: #fff8e1; border-radius: 12px; padding: 11px 14px; font-size: 13px; color: #b45309; margin-bottom: 1rem; display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>QR Okutma Programı</h1>
+  <p class="subtitle">09:00 – 17:00 · Kişi başı 4–8 okutma · 1 saat kişisel bekleme</p>
+
+  <div id="banner" class="banner info">
+    <span>🔔 Bildirim izni gerekli</span>
+    <button onclick="askNotif()">İzin Ver</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Kullanıcılar</div>
+    <div class="user-grid" id="ugrid"></div>
+    <div class="add-row">
+      <input id="inp" type="text" placeholder="İsim ekle..." maxlength="30">
+      <button class="btn-blue" onclick="addUser()">Ekle</button>
+    </div>
+  </div>
+
+  <button class="btn-gen" onclick="generate()">🔀 Günlük Program Oluştur</button>
+  <div class="toast" id="toast"></div>
+  <div class="err" id="err"></div>
+
+  <div class="next-card" id="next-card">
+    <div class="next-label">Sıradaki okutma</div>
+    <div class="next-row">
+      <div class="next-name" id="next-name">—</div>
+      <div class="next-time" id="next-time">—</div>
+    </div>
+    <div class="next-cd" id="next-cd"></div>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat"><div class="stat-val" id="s1">0</div><div class="stat-lbl">Toplam</div></div>
+    <div class="stat"><div class="stat-val" id="s2">0</div><div class="stat-lbl">Kişi</div></div>
+    <div class="stat"><div class="stat-val" id="s3">—</div><div class="stat-lbl">Süre</div></div>
+  </div>
+
+  <div class="card sum-card" id="sum-card">
+    <div class="card-title">Kişi başı okutma</div>
+    <div id="sum-list"></div>
+  </div>
+
+  <div id="out"><div class="empty">Program oluşturmak için butona dokun</div></div>
+</div>
+
+<script>
+// ── SW ─────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ── Alarm ──────────────────────────────────────────────────────
+function alarm() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [[880,.0,.18],[880,.22,.18],[1320,.44,.35],[880,.85,.18],[1320,1.05,.5]].forEach(([f,s,d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'square';
+      o.frequency.setValueAtTime(f, ctx.currentTime+s);
+      g.gain.setValueAtTime(.25, ctx.currentTime+s);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime+s+d);
+      o.start(ctx.currentTime+s); o.stop(ctx.currentTime+s+d+.05);
+    });
+  } catch(_) {}
+}
+
+// ── Bildirim ───────────────────────────────────────────────────
+function updateBanner() {
+  const b = document.getElementById('banner');
+  if (!('Notification' in window)) {
+    b.className='banner warn'; b.innerHTML='<span>⚠️ Ana ekrana ekle → bildirimler etkin olur</span>'; return;
+  }
+  if (Notification.permission==='granted') { b.className='banner ok'; b.innerHTML='<span>✅ Bildirimler aktif</span>'; }
+  else if (Notification.permission==='denied') { b.className='banner warn'; b.innerHTML='<span>🚫 İzin reddedildi — Ayarlar\'dan aç</span>'; }
+}
+async function askNotif() { await Notification.requestPermission(); updateBanner(); }
+
+// ── Storage ────────────────────────────────────────────────────
+const LS_USERS = 'qr_users', LS_SCHED = 'qr_sched';
+function saveUsers() { try { localStorage.setItem(LS_USERS, JSON.stringify(users)); } catch(_) {} }
+function loadUsers() {
+  try { const v = localStorage.getItem(LS_USERS); if (v) return JSON.parse(v); } catch(_) {}
+  return ['Ali','Ayşe','Mehmet','Fatma','Hasan','Zeynep','Murat','Elif'];
+}
+function saveSched(ev) { try { localStorage.setItem(LS_SCHED, JSON.stringify({d: new Date().toDateString(), ev})); } catch(_) {} }
+function loadSched() {
+  try {
+    const v = localStorage.getItem(LS_SCHED);
+    if (!v) return null;
+    const p = JSON.parse(v);
+    if (p.d === new Date().toDateString()) return p.ev;
+  } catch(_) {}
+  return null;
+}
+
+// ── State ──────────────────────────────────────────────────────
+let users = loadUsers(), schedule = [], ticker = null, lastFired = null;
+
+// ── Kullanıcılar ───────────────────────────────────────────────
+function renderUsers() {
+  document.getElementById('ugrid').innerHTML = users.map((u,i) =>
+    `<span class="chip">${u}<span class="x" onclick="removeUser(${i})">✕</span></span>`).join('');
+}
+function addUser() {
+  const inp = document.getElementById('inp'), n = inp.value.trim();
+  if (!n) return;
+  users.push(n); inp.value=''; saveUsers(); renderUsers();
+}
+document.getElementById('inp').addEventListener('keydown', e => { if(e.key==='Enter') addUser(); });
+function removeUser(i) { if(users.length<=1) return; users.splice(i,1); saveUsers(); renderUsers(); }
+
+// ── Helpers ────────────────────────────────────────────────────
+const ri = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pad = n => String(n).padStart(2,'0');
+const m2t = m => pad(Math.floor(m/60))+':'+pad(m%60);
+const todayTs = m => { const d=new Date(); d.setHours(Math.floor(m/60),m%60,0,0); return d.getTime(); };
+
+// ── Program üret ───────────────────────────────────────────────
+function generate() {
+  if (!users.length) return;
+  if (ticker) clearInterval(ticker);
+
+  const S=540, E=1020, CD=60, MNG=2, MXG=9, MX=8;
+
+  // %80 → 7-8 okutma, %20 → 4-5 okutma
+  const state = users.map(n => ({
+    n, target: Math.random()<.2 ? ri(4,5) : ri(7,8), done:0, last:-Infinity
+  }));
+
+  const ev = []; let cur=S, stuck=0;
+  while (cur<=E) {
+    const av = state.filter(u => u.done<u.target && cur-u.last>=CD);
+    if (!av.length) {
+      const nxt = state.filter(u=>u.done<u.target).map(u=>u.last+CD).filter(t=>t>cur);
+      if (!nxt.length) break;
+      const j=Math.min(...nxt); if(j>=E) break;
+      cur=j; if(++stuck>500) break; continue;
+    }
+    stuck=0;
+    const p=av[ri(0,av.length-1)];
+    ev.push({time:cur, name:p.n}); p.done++; p.last=cur;
+    cur+=ri(MNG,MXG);
+  }
+
+  // %5 kaos — MX limitine dahil
+  const cc = Math.max(1,Math.round(ev.length*.05));
+  const dc={}, cl={};
+  ev.forEach(e=>{ dc[e.name]=(dc[e.name]||0)+1; cl[e.name]=e.time; });
+
+  for (let i=0;i<cc;i++) {
+    let a=0;
+    while(a++<300) {
+      const rt=ri(S,E), ru=users[ri(0,users.length-1)];
+      const lt=cl[ru]??-Infinity, cnt=dc[ru]||0;
+      if(Math.abs(rt-lt)>=CD && cnt<MX) {
+        ev.push({time:rt,name:ru}); dc[ru]=cnt+1; cl[ru]=rt; break;
+      }
+    }
+  }
+
+  ev.sort((a,b)=>a.time-b.time);
+  schedule = ev.map(e=>({...e, ts:todayTs(e.time)}));
+  saveSched(schedule);
+
+  toast('💾 Program kaydedildi');
+  sendToSW();
+
+  const bad = state.filter(u=>(dc[u.n]||0)<4);
+  const errEl = document.getElementById('err');
+  if(bad.length) { errEl.style.display='block'; errEl.textContent='⚠️ Min. okutmaya ulaşamadı: '+bad.map(u=>u.n+'('+(dc[u.n]||0)+'x)').join(', '); }
+  else errEl.style.display='none';
+
+  renderStats(); renderSum(); renderList(); startTick();
+}
+
+function toast(msg, dur=3000) {
+  const el=document.getElementById('toast'); el.textContent=msg;
+  setTimeout(()=>{ if(el.textContent===msg) el.textContent=''; }, dur);
+}
+
+function sendToSW() {
+  if(Notification.permission!=='granted') return;
+  if(!navigator.serviceWorker.controller) return;
+  navigator.serviceWorker.controller.postMessage({
+    type:'SCHEDULE_NOTIFICATIONS',
+    schedule: schedule.filter(e=>e.ts>Date.now())
+  });
+}
+
+function renderStats() {
+  const el=document.getElementById('stats'); el.style.display='grid';
+  document.getElementById('s1').textContent=schedule.length;
+  document.getElementById('s2').textContent=users.length;
+  const dur=schedule.length>=2?schedule[schedule.length-1].time-schedule[0].time:0;
+  document.getElementById('s3').textContent=Math.floor(dur/60)+'s '+(dur%60)+'dk';
+}
+
+function renderSum() {
+  const fc={};
+  schedule.forEach(e=>{ fc[e.name]=(fc[e.name]||0)+1; });
+  const mx=Math.max(...Object.values(fc),1);
+  document.getElementById('sum-list').innerHTML=users.map(n=>{
+    const c=fc[n]||0;
+    return `<div class="us-row">
+      <span class="us-name">${n}</span>
+      <div class="us-track"><div class="us-fill" style="width:${Math.round(c/mx*100)}%"></div></div>
+      <span class="us-cnt">${c}x</span>
+    </div>`;
+  }).join('');
+  document.getElementById('sum-card').style.display='block';
+}
+
+function renderList() {
+  const now=Date.now(), cm={};
+  const html=schedule.map((e,i)=>{
+    cm[e.name]=(cm[e.name]||0)+1;
+    const past=e.ts<now-60000, cur=!past&&e.ts<=now+60000;
+    return `<div class="row${past?' past':cur?' now':''}">
+      <span class="row-no">${i+1}</span>
+      <span class="row-time">${m2t(e.time)}</span>
+      <span class="row-name">${e.name}</span>
+      <span class="row-badge">${cm[e.name]}. okutma</span>
+      <span class="row-icon">${past?'✅':cur?'🔔':''}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('out').innerHTML=schedule.length
+    ?`<div class="list">${html}</div>`
+    :'<div class="empty">Program oluşturmak için butona dokun</div>';
+}
+
+// ── Tick ───────────────────────────────────────────────────────
+function startTick() { if(ticker) clearInterval(ticker); ticker=setInterval(tick,10000); tick(); }
+function tick() {
+  if(!schedule.length) return;
+  const now=Date.now();
+
+  // Alarm
+  const due=schedule.find(e=>Math.abs(e.ts-now)<=30000&&lastFired!==(e.ts+'|'+e.name));
+  if(due) {
+    lastFired=due.ts+'|'+due.name; alarm();
+    if(Notification.permission==='granted')
+      new Notification('📱 QR Okutma Zamanı!',{body:due.name+' — şimdi okut!',icon:'icon-192.png',vibrate:[300,100,300,100,300]});
+  }
+
+  // Sıradaki
+  const nxt=schedule.find(e=>e.ts>now);
+  const nc=document.getElementById('next-card');
+  if(nxt) {
+    nc.style.display='block';
+    document.getElementById('next-name').textContent=nxt.name;
+    document.getElementById('next-time').textContent=m2t(nxt.time);
+    const diff=Math.round((nxt.ts-now)/1000), mm=Math.floor(diff/60), ss=diff%60;
+    document.getElementById('next-cd').textContent=diff>0?`⏱ ${mm} dakika ${pad(ss)} saniye sonra`:'Şimdi okut!';
+  } else nc.style.display='none';
+
+  renderList();
+}
+
+// ── Init ───────────────────────────────────────────────────────
+renderUsers(); updateBanner();
+const saved=loadSched();
+if(saved&&saved.length) {
+  schedule=saved; renderStats(); renderSum(); renderList(); startTick();
+  toast('📅 Bugünün programı yüklendi');
+}
+</script>
+</body>
+</html>

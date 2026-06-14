@@ -1,0 +1,15 @@
+{
+  "name": "QR Okutma Programı",
+  "short_name": "QR Program",
+  "description": "Günlük QR okutma programı ve bildirimleri",
+  "start_url": "/qr-program/index.html",
+  "scope": "/qr-program/",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#5b6af0",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
